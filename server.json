@@ -2,14 +2,14 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "org.b3iq/platform",
   "title": "B3IQ Platform",
-  "description": "Sandboxes, headless browsers, render, routines, action catalog packs, and serverless inference for AI agents.",
+  "description": "Sandboxes, headless browsers, render, routines, action packs, and inference for AI agents.",
   "websiteUrl": "https://b3iq.org/platform",
-  "version": "0.3.3",
+  "version": "0.3.5",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@b3iq/mcp",
-      "version": "0.3.3",
+      "version": "0.3.5",
       "transport": {
         "type": "stdio"
       },

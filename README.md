@@ -15,7 +15,7 @@ npx skills add b3-fun/b3iq-skills
 - Agent quickstart (under 5 KB): https://b3iq.org/llms-quickstart.txt
 - Canonical skill file: https://b3iq.org/skill.md
 - Agent skills index (SHA-256 verified): https://b3iq.org/.well-known/agent-skills/index.json
-- Scoped API briefs: https://b3iq.org/llms-api/sandboxes.txt (plus `browsers`, `render`, `routines`, `actions`, `deploy`, `harnesses`, `inference`)
+- Scoped API briefs: https://b3iq.org/llms-api/sandboxes.txt (plus `agents`, `deploy`, `inference`, `browsers`, `render`, `tools`, `automations`)
 - Documentation: https://docs.b3iq.org
 
 ### With the B3IQ CLI
@@ -43,5 +43,5 @@ Create a scoped `B3IQ_API_KEY` at https://b3iq.org/dashboard/keys.
 
 ## Integrity
 
-- `skills/b3iq/SKILL.md` SHA-256: `ae2699c223a5c55260ae9539c2c72e6b471f158a2e1c28a20fc3cf03e181f62f`
-- MCP Registry package: `org.b3iq/platform` (`0.3.3`)
+- `skills/b3iq/SKILL.md` SHA-256: `3134b41fe6c8d0bfdf4c2ed04991c03d8adc9e09cff89f2360755e4e1b8b93f9`
+- MCP Registry package: `org.b3iq/platform` (`0.3.5`)
