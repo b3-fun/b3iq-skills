@@ -31,6 +31,11 @@ b3iq sandbox create --template base --name check --json
 
 ## Connect B3IQ MCP
 
+[![B3IQ Platform MCP connector – tool definition quality and endpoint health on Glama](https://glama.ai/mcp/connectors/org.b3iq/platform/badges/score.svg)](https://glama.ai/mcp/connectors/org.b3iq/platform)
+
+You can browse B3IQ Platform's live MCP tools, check its quality score, or test the server online with [Glama MCP Inspector](https://glama.ai/mcp/connectors/org.b3iq/platform).
+
+
 - Remote Streamable HTTP: `https://api.b3iq.org/mcp`
 - Local stdio server: `npx -y @b3iq/mcp@0.3`
 - Claude Code quick command:
