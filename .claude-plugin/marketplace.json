@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Official B3IQ Agent Skill for sandboxes, browsers, render, routines, action catalog packs, inference, and GPU machines.",
-    "version": "0.3.12"
+    "version": "0.3.13"
   },
   "plugins": [
     {
       "name": "b3iq",
       "source": "./skills/b3iq",
       "description": "Build and operate AI agents on B3IQ Platform and GPU machines via CLI, SDKs, REST API, and MCP.",
-      "version": "0.3.12",
+      "version": "0.3.13",
       "license": "MIT",
       "homepage": "https://b3iq.org/platform"
     }
