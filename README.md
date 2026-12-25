@@ -35,7 +35,6 @@ b3iq sandbox create --template base --name check --json
 
 You can browse B3IQ Platform's live MCP tools, check its quality score, or test the server online with [Glama MCP Inspector](https://glama.ai/mcp/connectors/org.b3iq/platform).
 
-
 - Remote Streamable HTTP: `https://api.b3iq.org/mcp`
 - Local stdio server: `npx -y @b3iq/mcp@0.3`
 - Claude Code quick command:
@@ -48,5 +47,5 @@ Create a scoped `B3IQ_API_KEY` at https://b3iq.org/dashboard/keys.
 
 ## Integrity
 
-- `skills/b3iq/SKILL.md` SHA-256: `3134b41fe6c8d0bfdf4c2ed04991c03d8adc9e09cff89f2360755e4e1b8b93f9`
-- MCP Registry package: `org.b3iq/platform` (`0.3.5`)
+- `skills/b3iq/SKILL.md` SHA-256: `467813a438d033c93c1432101710c8b04d004b74719dadc8dd25888406ae4313`
+- MCP Registry package: `org.b3iq/platform` (`0.3.12`)

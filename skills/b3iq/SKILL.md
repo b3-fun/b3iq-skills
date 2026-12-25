@@ -5,77 +5,67 @@ description: Use B3IQ Platform primitives (agents, deploy, sandboxes, browsers, 
 
 # B3IQ
 
-B3IQ runs AI infrastructure from bare metal to agents: dedicated NVIDIA machines you can own in a US facility, single-tenant Workcells, and the B3IQ Platform API for agents, deploy, sandboxes, browsers, render, tools, automations, and inference.
+B3IQ runs AI infrastructure from bare metal to agents: dedicated NVIDIA machines you can own in a US facility, single-tenant Workcells, and the B3IQ Platform API.
 
 ## Not to confuse
 
 - **B3IQ Platform + Serverless Inference + Remote MCP**: `https://api.b3iq.org`
   - Auth: `Authorization: Bearer $B3IQ_API_KEY`.
-  - Products: Sandboxes (`/v1/sandboxes`), Browsers (`/v1/vision/*`), Render (`/v1/render/*`), Automations (`/v1/routines`), Tools (`/v1/actions/*`), Deploy (`/v1/deploy/inspect`, `/v1/deploys`), Agents (`/v1/agents/*`), Vault (`/v1/vault/connections`), Serverless Inference (`/v1/models`, `/v1/chat/completions`, `/v1/responses`, `/v1/messages`, `/v1/embeddings`, `/v1/rerank`), Remote MCP (`/mcp`).
-- **Owned-Machine Dedicated Inference Facade**: `https://b3iq.org/v1/api`
-  - Auth: API key scoped to machines owned by your account or organization (`https://b3iq.org/dashboard/keys?tab=api`).
-  - No per-request charge on your own machine; no shared pool fallback.
-- **CLI package**: `b3iq` on npm (`npm i -g b3iq`, v0.3.5+). Supports both Platform commands (`sandbox`, `browsers`, `render`, `routines`, `actions`, `deploy`, `harness`, `vault`, `billing`, `keys`) and owned-machine commands (`machines`, `models`, `inference`, `ssh`).
+  - Products: Sandboxes (`/v1/sandboxes`), Browsers (`/v1/vision/*`), Render (`/v1/render/*`), Automations (`/v1/routines`), Tools (`/v1/actions/*`), Deploy (`/v1/deploy/inspect`, `/v1/deploys`), Agents (`/v1/agents/*`), Vault (`/v1/vault/connections`), Serverless Inference (`/v1/infer`), Remote MCP (`/mcp`).
+- **Owned-Machine Dedicated Inference**: `https://api.b3iq.org/v1`
+  - Auth: a key made in the account or organization that owns the machines. Any other gets no models and `404 no_eligible_nodes`.
+  - No per-request charge, and no fallback to ours. `https://b3iq.org/v1/api` is the same.
+- **CLI package**: `b3iq` on npm (`npm i -g b3iq`, v0.3.5+). Platform commands (`sandbox`, `browsers`, `render`, `routines`, `actions`, `deploy`, `harness`, `vault`, `billing`, `keys`) and owned-machine commands (`machines`, `models`, `inference`, `ssh`). `inference --shared` (v0.3.10+) needs no machine.
 - **MCP package**: `@b3iq/mcp` on npm (`npx -y @b3iq/mcp`, v0.3.3+) for local stdio, or Streamable HTTP directly at `https://api.b3iq.org/mcp`.
-- **SDKs**: `@b3iq/sdk` on npm (TypeScript) and `b3iq` on PyPI (Python). OpenAI and Anthropic SDKs also work directly against `https://api.b3iq.org/v1`.
+- **SDKs**: `@b3iq/sdk` on npm (TypeScript) and `b3iq` on PyPI (Python). For models, any account can use the OpenAI or Anthropic SDK with base URL `https://api.b3iq.org/v1/infer` and any model `GET /v1/infer/models` lists, such as `b3iq/qwen3.5-9b`.
 
 ## Verify access first
-
-Before mutating resources, verify your key works:
 
 ```bash
 export B3IQ_API_KEY="b3iq_key_..."
 
-# REST check (serverless inference model list)
-curl -fsS -H "Authorization: Bearer $B3IQ_API_KEY" https://api.b3iq.org/v1/models
+# REST check (models any account can call)
+curl -fsS -H "Authorization: Bearer $B3IQ_API_KEY" https://api.b3iq.org/v1/infer/models
 
 # CLI check (machine-readable JSON)
 b3iq sandbox list --json
 ```
 
-If `B3IQ_API_KEY` is missing or the API returns `401`, ask a workspace admin or developer to create a scoped key at `https://b3iq.org/dashboard/keys?tab=api`. Set `B3IQ_API_KEY` to that key and repeat the access check.
+If `B3IQ_API_KEY` is missing or the API returns `401`, ask a workspace admin or developer to create a scoped key for **Models and Platform** at `https://b3iq.org/dashboard/keys?tab=api`. Then repeat the check.
+
+No account? The user signs up at `https://b3iq.org/dashboard/platform?auth=sign-up` and claims $2 at `https://b3iq.org/dashboard/platform/billing` (no card).
 
 ## Fastest path for agents: MCP
 
 ### Remote Streamable HTTP (no local install)
 
 - Endpoint: `https://api.b3iq.org/mcp`
-- Transport: POST-only Streamable HTTP (`Content-Type: application/json`)
+- Transport: POST only (`Content-Type: application/json`)
 - Auth header: `Authorization: Bearer <B3IQ_API_KEY>`
 - Protocol versions supported: `2026-07-28`, `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`
 
 Query parameters keep tool schemas small and focused:
 
-- `?toolsets=sandboxes,vision,render,routines,infer,platform,listeners,agents` adds opt-in toolsets alongside the 15 core tools
-- `?routines=all` or `?routines=nightly-audit` mounts published routines as direct tools
+- `?toolsets=sandboxes,vision,parse,render,routines,infer,platform,listeners,agents` adds toolsets to the 16 core tools
+- Published routines run through the `routine_run` tool. Only the local server lists them as tools of their own (`--routines all`)
 - `?tools=vision_scrape,sandbox_create,sandbox_exec` exposes only the named tools
 - `?detail=compact` (default) or `?detail=full` controls JSON input schema verbosity
 
 ### Local stdio server
 
 ```json
-{
-  "mcpServers": {
-    "b3iq": {
-      "command": "npx",
-      "args": ["-y", "@b3iq/mcp"],
-      "env": {
-        "B3IQ_API_KEY": "b3iq_key_..."
-      }
-    }
-  }
-}
+{"mcpServers": {"b3iq": {"command": "npx", "args": ["-y", "@b3iq/mcp"], "env": {"B3IQ_API_KEY": "b3iq_key_..."}}}}
 ```
 
-### Default 15 core MCP tools
+### Default 16 core MCP tools
 
-- **Browsers**: `vision_scrape`, `vision_map`, `vision_crawl`, `vision_act`
+- **Browsers**: `vision_scrape`, `vision_map`, `vision_crawl`, `vision_act`, `parse_document`
 - **Render**: `render_screenshot`, `render_video`
 - **Sandboxes**: `sandbox_create`, `sandbox_exec`, `sandbox_read_file`, `sandbox_write_file`, `sandbox_delete`
 - **Automations**: `routine_run`
 - **Tools**: `actions_search`, `actions_describe`, `actions_call`
 
-Prefer `vision_scrape` over basic HTTP fetch when reading JavaScript-rendered pages. Prefer `sandbox_create` + `sandbox_exec` for untrusted code, builds, or package installs, and always call `sandbox_delete` when finished. For long jobs (`vision_crawl`, `render_video`, `routine_run`), pass `wait_s` or poll with the returned `job_id`.
+Prefer `vision_scrape` over plain HTTP fetch for JavaScript-rendered pages, and `parse_document` for a PDF. Prefer `sandbox_create` + `sandbox_exec` for untrusted code, builds, or package installs. For long jobs (`vision_crawl`, `render_video`, `routine_run`), pass `wait_s` or poll with the returned `job_id`.
 
 ## CLI quick recipes (`b3iq`)
 
@@ -98,6 +88,7 @@ b3iq sandbox delete <sandbox-id>
 ```bash
 b3iq browsers read https://docs.b3iq.org --format markdown
 b3iq browsers sessions --json
+b3iq parse ./report.pdf > report.md
 ```
 
 ### Render
@@ -106,7 +97,6 @@ b3iq browsers sessions --json
 b3iq render create https://b3iq.org/pricing --format png --json
 b3iq render create https://b3iq.org/pricing --format mp4 --goal "Walk through Pricing v4 rates" --json
 b3iq render list --json
-b3iq render list --screenshots --json
 b3iq render get <vid_...|shot_...> --json
 ```
 
@@ -116,7 +106,6 @@ b3iq render get <vid_...|shot_...> --json
 b3iq routines list --json
 b3iq routines create --file routine.json --json
 b3iq routines trigger <routine-id> --input '{"repo":"b3-fun/b3iq"}' --json
-b3iq routines delete <routine-id>
 ```
 
 ### Tools (`b3iq actions`)
@@ -161,7 +150,7 @@ b3iq app down --app my-service --yes
 
 ### Agents
 
-Agents (`b3iq harness`) are on for every organization; event triggers (which also need Listeners) and replays are enabled per organization. Check available kinds, launch in one command, stream turns, and publish replays:
+Agents (`b3iq harness`) are on for every organization; event triggers (which also need Listeners) and replays are enabled per organization.
 
 ```bash
 b3iq harness kinds --json
@@ -170,7 +159,6 @@ b3iq harness launch opencode --name coder --model b3iq/default --prompt "Check r
 b3iq harness launch claude-code --name reviewer --provider anthropic --connection conn_... --instructions "Review PRs"
 b3iq harness deploy -f harness.json --json
 b3iq harness run coder "Add unit tests for the billing ledger" --key ci --follow
-b3iq harness instances coder --json
 b3iq harness sessions coder --json
 b3iq harness trace <session-id> --json
 b3iq harness replay <session-id> --json
@@ -197,15 +185,16 @@ b3iq vault delete <conn_...>
 
 ## Billing, budgets & 402 recovery (x402 and /pay)
 
-During early preview, start with a scoped key from a workspace admin or developer. If a request with that key returns HTTP `402`, use the response code to choose how to recover.
+If a request returns HTTP `402`, use the response code to choose how to recover.
 
 - For `credits_exhausted`, a key with `billing:topup` can request a Coinbase `x402_url` through `POST https://control-plane.b3iq.org/v1/billing/topups` (or `b3iq billing topup --amount 25`), within the workspace daily and per-request caps.
 - **Human-in-the-loop Express Payment Hand-Off (`/pay/<token>`):** When a run hits `402 credits_exhausted` or `402 spend_cap_exceeded`, call `POST https://control-plane.b3iq.org/v1/billing/handoffs` (`action: "topup"` or `"raise_key_cap"`), share `pay_url` (`https://b3iq.org/pay/<token>`) with a workspace admin or developer, and long-poll `GET /v1/billing/handoffs/{token}?wait_s=50` until `status: "completed"`. Over MCP (`https://api.b3iq.org/mcp`), use the hand-off from the 402 response when available. If it has no hand-off link, request one through the API above. Check its status with `b3iq_check_payment_handoff`.
-- **SDK hook & interval key budgets:** `@b3iq/sdk` throws `B3IQPaymentRequiredError` with `err.recovery` and supports `onPaymentRequired` for automatic 402 retry. Scope agent keys with `daily`, `weekly`, `monthly`, or `lifetime` spend caps (`b3iq keys create --spend-cap 15 --interval daily`).
+- **SDK hook & interval key budgets:** `@b3iq/sdk` throws `B3IQPaymentRequiredError` with `err.recovery` and supports `onPaymentRequired` for automatic 402 retry. Scope agent keys with `daily`, `weekly`, `monthly`, or `lifetime` spend caps on the API keys tab, or with a provisioning key (`keys:manage`), which can make keys and change the ones it made.
 
 ```bash
 b3iq billing status --json
 b3iq billing handoff --amount 25 --reason "Finish browser crawl" --wait
+# With a provisioning key (keys:manage) in B3IQ_API_KEY:
 b3iq keys create --name worker --spend-cap 15 --interval daily --scopes sandboxes:run,browsers:run,inference:run
 ```
 
@@ -241,18 +230,18 @@ Every method: `https://docs.b3iq.org/sdks/typescript.md` and `https://docs.b3iq.
 
 ## Direct HTTPS REST (`https://api.b3iq.org`)
 
-For a language with no SDK, every route is in the OpenAPI spec below. Models are OpenAI-compatible:
+Every route is in the OpenAPI spec below. Models are OpenAI-compatible:
 
 ```bash
-curl -fsS https://api.b3iq.org/v1/chat/completions \
+curl -fsS https://api.b3iq.org/v1/infer/chat/completions \
   -H "Authorization: Bearer $B3IQ_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"model":"qwen3-32b","messages":[{"role":"user","content":"Summarize RFC 9727 in two sentences."}]}'
+  -d '{"model":"b3iq/qwen3.5-9b","messages":[{"role":"user","content":"Reply with OK."}]}'
 ```
 
 ## Pricing v4 (direct USD rates)
 
-No seat fees, no credit multipliers, no failed-job charges:
+No seat fees or credit multipliers. Failed pages and renders are free; failed automation steps and tool calls that ran count. Every model's price: https://docs.b3iq.org/billing/pricing
 
 | Product | Unit | List price | Notes |
 | --- | --- | --- | --- |
@@ -261,9 +250,14 @@ No seat fees, no credit multipliers, no failed-job charges:
 | Deploy (kept services) | GiB-hour held | $0.015 | $0.07/vCPU-hr + $0.03/GiB-hr ($0.015 for Deploy-app services) |
 | Browsers (page capture) | 1,000 pages | $1.00 | $0.75/1k (>100k/mo), $0.50/1k (>1M/mo); failed captures $0 |
 | Browsers (live sessions) | Browser-hour | $0.10 | $0.08/hr (>7,500 hrs/mo) |
+| Browsers (documents) | 1,000 pages | $1.00 | $0.75/1k (>100k/mo), $0.50/1k (>1M/mo); failed parses $0 |
 | Render (video) | Rendered video minute | $0.30 | $0.15/min (>500), $0.05/min (>2,000); failed renders $0 |
+| Render (screenshots) | 1,000 screenshots | $1.00 | $0.75/1k (>100k/mo), $0.50/1k (>1M/mo); failed captures $0 |
+| Render (inspections) | Inspection second | $0.002 | Failed inspections $0 |
+| Text to speech | 1M characters | $4.00 | |
+| Automations (steps) | 1M steps | $10.00 | Steps that call a URL or wait; per item in a map |
 | Tools | 1,000 pack calls | $0.30 | Hosted tool calls $0.05 per 1,000 · no per-call fee for B3IQ's own hosted tools · building blocks (scrape, screenshot, exec) bill at their own product's rate |
-| Inference | 1M input tokens (Qwen3.5-9B) | $0.17 | $0.03 per 1M cached input · $0.25 per 1M output · shared pool, turned on per organization in the beta · no per-token charge on machines you own |
+| Inference | 1M input tokens (Qwen3.5 9B) | $0.17 | $0.03 per 1M cached input · $0.25 per 1M output · on our machines at /v1/infer, and on the shared pool by request in the beta · no per-token charge on machines you own |
 | Network transfer | Egress GiB | $0.00 | Included under daily account caps (5 / 20 / 50 GiB/day) |
 | Dedicated Workcell | Per engagement | By quote | Managed service: B3IQ runs the full Platform and your models on machines only your organization uses; get a quote at https://b3iq.org/book-a-call?from=skill&for=workcell&intent=quote |
 
@@ -279,13 +273,13 @@ No seat fees, no credit multipliers, no failed-job charges:
 
 - Cold-start summary (<5 KB): `https://b3iq.org/llms-quickstart.txt`
 - Scoped per-product API briefs (<10 KB each): `https://b3iq.org/llms-api/{agents,deploy,sandboxes,inference,browsers,render,tools,automations}.txt`
-- Full site index for agents: `https://b3iq.org/llms.txt`
-- Platform overview (Markdown): `https://b3iq.org/platform.md`
-- Pricing v4 schedule (Markdown): `https://b3iq.org/pricing.md`
-- Workcells overview (Markdown): `https://b3iq.org/workcells.md`
-- Inference overview (Markdown): `https://b3iq.org/inference.md`
+- Full site index: `https://b3iq.org/llms.txt`
+- Platform overview: `https://b3iq.org/platform.md`
+- Pricing v4 schedule: `https://b3iq.org/pricing.md`
+- Workcells overview: `https://b3iq.org/workcells.md`
+- Inference overview: `https://b3iq.org/inference.md`
 - API Catalog (RFC 9727): `https://b3iq.org/.well-known/api-catalog`
 - MCP Server Card: `https://b3iq.org/.well-known/mcp/server-card.json`
-- Platform OpenAPI spec: `https://api.b3iq.org/openapi.json`
-- Owned-machine OpenAPI spec: `https://b3iq.org/openapi.json`
+- Platform OpenAPI: `https://api.b3iq.org/openapi.json`
+- Owned-machine OpenAPI: `https://b3iq.org/openapi.json`
 - Documentation (append `.md` to any page): `https://docs.b3iq.org`
