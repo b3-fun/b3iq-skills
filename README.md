@@ -48,4 +48,4 @@ Create a scoped `B3IQ_API_KEY` at https://b3iq.org/dashboard/keys.
 ## Integrity
 
 - `skills/b3iq/SKILL.md` SHA-256: `467813a438d033c93c1432101710c8b04d004b74719dadc8dd25888406ae4313`
-- MCP Registry package: `org.b3iq/platform` (`0.3.14`)
+- MCP Registry package: `org.b3iq/platform` (`0.3.15`)
